@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { followNote, followBeat, render, INTERVALS } from '../js/canon.js';
+import { followNote, followBeat, misremember, render, INTERVALS } from '../js/canon.js';
 import { inKey, shiftInKey, mirrorInKey, toDegree, fromDegree, agree, MODES } from '../js/theory.js';
 import { Judge } from '../js/judge.js';
 
@@ -67,4 +67,22 @@ test('the commentary names what it hears', () => {
   assert.equal(fifths.figure, '5');
   assert.equal(j.hear(64, 52, info).id, 'contraryUp');
   assert.equal(j.hear(65, 52, { ...info, kind: 'sus', meMoved: false }).id, 'sus');
+});
+
+test('the commentary minds its grammar', () => {
+  const j = new Judge();
+  const said = [];
+  for (const [you, me] of [[60, 48], [60, 60], [60, 53], [60, 49]]) for (let i = 0; i < 4; i++) {
+    j.reset();
+    said.push(j.hear(you, me, { voice: 'two', kind: 'answer', youMoved: true, meMoved: true, key: C, side: 'below' }).text);
+  }
+  assert.ok(said.some((t) => /an octave/.test(t)));
+  for (const t of said) assert.doesNotMatch(t, /\ba octave|an unison|\{|undefined/i);
+});
+
+test('followers copy faithfully until manners slip, then get the odd note wrong', () => {
+  for (let r = 0; r < 1; r += 0.05) assert.equal(misremember(64, 0.3, r, C), 64);
+  let wrong = 0;
+  for (let r = 0; r < 1; r += 0.01) { const n = misremember(64, 0.6, r, C); if (n !== 64) wrong++; assert.ok(inKey(n, C)); }
+  assert.ok(wrong > 10 && wrong < 35);
 });

@@ -2,8 +2,8 @@
 // It knows nothing about the page or Web Audio, so it runs under node for tests.
 
 import { arrive, settle, fresh, plan, suspensionTo, lastWord, enforced } from './partner.js';
-import { followNote, followBeat, render, INTERVALS, SPEEDS } from './canon.js';
-import { MODES, consonant, mod } from './theory.js';
+import { followNote, followBeat, misremember, render, INTERVALS, SPEEDS } from './canon.js';
+import { MODES, consonant, mod, seeded } from './theory.js';
 import { SUBJECTS } from './subjects.js';
 import { Judge } from './judge.js';
 
@@ -328,7 +328,7 @@ export class Instrument {
       if (!c) continue;
       const meMoved = moved ? moved.has(v) : twoMoved;
       if (!youMoved && !meMoved) continue;
-      const verdict = this.judge.hear(you, c.note, { voice: v, kind: c.kind, trick, youMoved, meMoved, canon, key: this.key(), side: canon ? null : this.state.side });
+      const verdict = this.judge.hear(you, c.note, { voice: v, kind: c.kind, trick: trick ?? (meMoved && c.trick === 'slip' ? 'slip' : null), youMoved, meMoved, canon, key: this.key(), side: canon ? null : this.state.side });
       this.marks.push({ t, voice: v, you, me: c.note, ...verdict });
       if (!said) { this.emit('comment', { t, voice: v, ...verdict }); said = true; }
     }
@@ -351,8 +351,10 @@ export class Instrument {
       if (beat - u > 64) continue; // a half-speed follower can only fall so far behind
       const when = this.canon.start + beat * spb;
       const echo = { v, id: null, when, speed: SPEEDS[f.speed], block: SPEEDS[f.speed] > 1 };
-      const out = followNote(note, this.canon.axis, f, this.key());
-      echo.item = this.at(when, LOOP_AHEAD, 'canon', (at) => { echo.id = this.voice(v, out, vel * 0.9, at, { kind: 'canon' }).id; }, 1, { show: { voice: v, note: out } });
+      const right = followNote(note, this.canon.axis, f, this.key());
+      const out = misremember(right, this.state.manners, this.rng(), this.key());
+      const trick = out === right ? undefined : 'slip';
+      echo.item = this.at(when, LOOP_AHEAD, 'canon', (at) => { echo.id = this.voice(v, out, vel * 0.9, at, { kind: 'canon', trick }).id; }, 1, { show: { voice: v, note: out } });
       you.echoes.push(echo);
     }
     this.comment(t, { youMoved: true, moved: new Set() });
@@ -507,9 +509,10 @@ export class Instrument {
     const L = this.loop;
     L.tracks = [{ voice: 'you', events: L.notes, period: L.length, offset: 0 }];
     if (this.state.style === 'canon') {
+      const rng = seeded(this.seed()); // the same slips each time round, so they sound meant
       for (const [name, voice] of FOLLOWERS) {
         const f = this.state[name];
-        if (f.on) L.tracks.push({ voice, ...render(L.notes, L.length, f, this.key()) });
+        if (f.on) L.tracks.push({ voice, ...render(L.notes, L.length, f, this.key(), { manners: this.state.manners, rng }) });
       }
       return;
     }
@@ -720,7 +723,7 @@ export class Instrument {
       // Loops and canons are judged once everything at that moment has moved.
       if (batch.some((q) => q.tag === 'loop-on' || q.tag === 'canon')) {
         const moved = new Set(VOICES.filter((v) => this.cur[v] && this.cur[v] !== before[v]));
-        if (moved.size) this.comment(when, { youMoved: moved.has('you'), moved, twoMoved: moved.has('two'), trick: moved.has('two') ? this.cur.two?.trick : null });
+        if (moved.size) this.comment(when, { youMoved: moved.has('you'), moved, twoMoved: moved.has('two'), trick: moved.has('two') && this.state.style === 'partner' ? this.cur.two?.trick : null });
       }
     }
     if (this.state.click && (this.playing() || this.loop.mode !== 'stop' || this.state.style === 'canon')) {

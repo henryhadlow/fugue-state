@@ -29,6 +29,7 @@ const LINES = {
   mimic: ['"Ner ner ner." It is doing an impression of you.', 'Your own words, back in a silly voice.'],
   talkover: ['It is talking over you.', 'It has not listened to a word of that.'],
   sulk: ['Silence. Then something it had been saving up.', 'It sulked, then blurted.'],
+  slip: ['That is not what you played. It misheard.', 'Close enough, it says. It was not.'],
   lastword: ['And it got the last word. Of course it did.', 'You stopped. It did not.'],
   first: ['Off we go: starting on a {name}.', 'It joins you on a {name}.'],
 };
@@ -48,7 +49,8 @@ export class Judge {
   say(id, values = {}) {
     const options = LINES[id];
     const i = this.count[id] = (this.count[id] ?? -1) + 1;
-    return options[i % options.length].replace('{name}', values.name ?? '');
+    return options[i % options.length].replace(/\b(an?) \{name\}/i, (_, a) => `${a[0]}${/^[aeiou]/.test(values.name) && values.name !== 'unison' ? 'n' : ''} ${values.name}`)
+      .replace('{name}', values.name ?? '');
   }
 
   /*
@@ -76,8 +78,9 @@ export class Judge {
     if (kind === 'sus' || kind === 'resolve') rules.suspension = 'kept';
     if (kind === 'pass') rules.dissonance = 'kept';
     if (!good && !passing) rules.dissonance = 'broken';
-    if (up && move) rules.contrary = Math.sign(move) === up ? 'broken' : 'kept';
-    if (prev && Math.abs(prev.move) > 4 && meMoved) rules.recover = faults.includes('recover') ? 'broken' : 'kept';
+    // Two of the rules are habits: following them is worth a light, not doing so is no crime.
+    if (up && move && Math.sign(move) !== up) rules.contrary = 'kept';
+    if (prev && Math.abs(prev.move) > 4 && meMoved && !faults.includes('recover')) rules.recover = 'kept';
     if (!canon) rules.turns = kind === 'rude' && !youMoved ? 'broken' : 'kept';
 
     let id;
@@ -100,7 +103,7 @@ export class Judge {
     this.last[voice] = { you, me, move: move || (meMoved ? 0 : prev?.move ?? 0), arr: youMoved ? pair : prev?.arr ?? pair };
     return {
       figure: intervalFigure(you, me), name, consonant: good, perfect: perfect(you, me), passing,
-      ok: !worst && kind !== 'rude', rules, id, text: line ? this.say(line, { name }) : null,
+      ok: !worst && kind !== 'rude' && !trick, rules, id, text: line ? this.say(line, { name }) : null,
     };
   }
 }

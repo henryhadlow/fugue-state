@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fugue State</title>
+<meta name="description" content="A counterpoint partner in the browser. You play one line; a second voice answers.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23182456'/%3E%3Cpath d='M4 21h9v-8h8v-4h7' fill='none' stroke='%23f4b92f' stroke-width='5'/%3E%3Cpath d='M4 26h13v-6h11' fill='none' stroke='%23e0364f' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Fugue State</h1>
+  <p class="strap">You play one line. Something answers.</p>
+  <div class="tools">
+    <button id="demo" class="lead" data-learn="act:demo">Play me the demo</button>
+    <button id="connect">Connect MIDI</button>
+    <button id="panic" data-learn="act:panic">All notes off</button>
+  </div>
+</header>
+
+<main>
+  <section class="window" aria-label="Score">
+    <canvas id="score" role="img" aria-label="Scrolling score of every voice, with the intervals between them"></canvas>
+    <ul class="legend" id="legend"></ul>
+  </section>
+
+  <section class="verdict">
+    <div class="board" aria-hidden="true">
+      <span class="board-title" id="boardtitle">Hymns</span>
+      <ol id="cards"></ol>
+    </div>
+    <p id="comment" role="status" aria-live="off">Play any keys, one at a time. It will answer each one.</p>
+  </section>
+
+  <section class="manners">
+    <label for="manners">Manners: <output id="stage">Palestrina</output></label>
+    <input type="range" id="manners" min="0" max="1" step="0.01" data-learn="manners">
+    <div class="ticks" id="ticks"></div>
+  </section>
+
+  <section class="keys" aria-label="Keyboard">
+    <button class="shift" id="lower" aria-label="Move the keys down an octave">◂</button>
+    <div id="keyboard"></div>
+    <button class="shift" id="higher" aria-label="Move the keys up an octave">▸</button>
+  </section>
+  <p class="keyhint" id="keyhint"></p>
+
+  <div class="panels">
+    <div class="col">
+    <section class="panel phrase">
+      <h2>Phrase</h2>
+      <div class="row">
+        <button id="record" data-learn="act:record">Record</button>
+        <button id="play" data-learn="act:play">Play</button>
+        <button id="again" data-learn="act:again">Different answer</button>
+      </div>
+      <div class="progress"><i id="progress"></i></div>
+      <p class="note" id="loopnote"></p>
+      <h3>Or start from one of these</h3>
+      <div class="subjects" id="subjects"></div>
+      <div class="fields" data-fields="tonic mode tempo click"></div>
+    </section>
+    <section class="panel rules">
+      <h2>The rules</h2>
+      <p class="note">Crossed out as the knob lets them go. The light shows what it just did.</p>
+      <ol id="rules"></ol>
+    </section>
+    <details class="panel midi" id="midi">
+      <summary>Controller and MIDI</summary>
+      <p class="note" id="midistate">Press Connect MIDI to use a keyboard.</p>
+      <div class="row">
+        <button id="learn" aria-pressed="false">Learn</button>
+        <button id="lowest" aria-pressed="false">Find my lowest key</button>
+        <button id="midireset">Reset</button>
+      </div>
+      <label class="field"><span>Send notes to</span><select id="output"></select></label>
+      <ul id="map"></ul>
+    </details>
+    </div>
+    <div class="col">
+    <section class="panel answer">
+      <h2>Answer</h2>
+      <div class="fields big" data-fields="style"></div>
+      <div id="partnerbits">
+        <div class="fields" data-fields="side busy third"></div>
+        <p class="note" id="busynote"></p>
+      </div>
+      <div id="canonbits"></div>
+      <div class="fields" data-fields="hints"></div>
+    </section>
+    <section class="panel voices">
+      <h2>Voices</h2>
+      <div id="mixer"></div>
+      <div class="fields" data-fields="room volume"></div>
+    </section>
+    <details class="panel computer">
+      <summary>Computer keyboard</summary>
+      <dl>
+        <dt>A W S E D F T G Y H U J K O L P ; '</dt><dd>Play, from C</dd>
+        <dt>Z X</dt><dd>Octave down, up</dd>
+        <dt>1 to 7</dt><dd>Manners, Palestrina to pub</dd>
+        <dt>Space</dt><dd>Play or stop the phrase</dd>
+        <dt>R</dt><dd>Record, then finish</dd>
+        <dt>N</dt><dd>Different answer</dd>
+        <dt>Q</dt><dd>Next subject</dd>
+        <dt>M V B C</dt><dd>Partner or canon, side, busyness, third voice</dd>
+        <dt>Esc</dt><dd>All notes off</dd>
+      </dl>
+    </details>
+    </div>
+  </div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

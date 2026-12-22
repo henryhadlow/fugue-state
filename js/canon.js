@@ -37,6 +37,15 @@ export function followNote(note, axis, f, key) {
   return n;
 }
 
+// With looser manners the followers misremember now and then: a step out, or at the pub
+// end a semitone out. `r` is a random number from 0 to 1.
+export function misremember(note, manners, r, key) {
+  const chance = Math.max(0, manners - 0.3) * 0.65;
+  if (r >= chance) return note;
+  const by = r < chance / 2 ? 1 : -1;
+  return manners < 0.82 ? shiftInKey(note, by, key) : note + by;
+}
+
 /*
  * When a live follower sings something you played `u` beats into the phrase.
  * Half speed falls further and further behind, as it must. Double speed would overtake
@@ -52,13 +61,15 @@ export function followBeat(u, f) {
 
 // A follower's version of a finished phrase, as a loop of its own. Backwards is only
 // possible here, because you cannot start from the end of something unfinished.
-export function render(notes, length, f, key) {
+export function render(notes, length, f, key, { manners = 0, rng = () => 1 } = {}) {
   const speed = SPEEDS[f.speed];
   const axis = notes[0]?.note ?? 60;
   const events = notes.map((e) => {
     const dur = Math.min(e.dur, length);
     const beat = f.back ? Math.max(0, length - e.beat - dur) : e.beat;
-    return { ...e, beat: beat / speed, dur: dur / speed, note: followNote(e.note, axis, f, key), kind: 'canon' };
+    const right = followNote(e.note, axis, f, key);
+    const note = misremember(right, manners, rng(), key);
+    return { ...e, beat: beat / speed, dur: dur / speed, note, kind: 'canon', trick: note === right ? undefined : 'slip' };
   }).sort((a, b) => a.beat - b.beat);
   return { events, period: length / speed, offset: f.delay };
 }
