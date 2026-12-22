@@ -1,0 +1,11 @@
+{
+  "name": "fugue-state",
+  "version": "0.1.0",
+  "description": "A counterpoint partner in the browser: you play one line, a second voice answers.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8103",
+    "test": "node --test"
+  }
+}
